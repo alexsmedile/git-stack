@@ -157,11 +157,12 @@ judgment in the skill.
 (numbered 1–19). Do not restate rules here or in `references/` — a second copy
 drifts. The highlights, for orientation only:
 
-- Never commit directly to `main` — branch first
+- Follow `git-ops` current-branch authorization defaults and explicit repository branch policy
 - Never rebase shared branches — rebase is for personal/local branches only
 - Warn before any history rewrite (`rebase`, `reset --hard`, force push)
 - Prefer `--force-with-lease` over `--force`
 - Secrets never go in Git; `.env` must be in `.gitignore`
+- Local companions (`*.local.*`, `.octopus.local/`) hold personal notes and are never staged
 
 Thresholds and overrides (large files, `--allow-large`, `--allow-main`) live in
 `scripts/git-stack.sh`, not in prose. Cite the script, don't copy its numbers.

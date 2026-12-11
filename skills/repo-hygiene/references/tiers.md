@@ -63,6 +63,9 @@ git status --porcelain --untracked-files=all | grep '^??' | \
   grep -iE '(\.DS_Store|Thumbs\.db|\.swp$|~$|node_modules/|__pycache__/|\.pyc$|/(dist|build|out|target)/)'
 ```
 Severity: MEDIUM. Suggest gitignore lines rather than deleting — the file may matter.
+Untracked `*.local.*` files or `.octopus.local/` are personal local companions, not
+junk: never delete them; suggest `*.local.*` and `.octopus.local/` if `.gitignore`
+lacks them (make-a-change `docs/open-project-format.md` §3.5).
 
 ### 1e. Stale stashes
 ```bash

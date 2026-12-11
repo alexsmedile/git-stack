@@ -26,6 +26,23 @@ For a requested full audit, prefer `gitleaks detect --redact -v`. Otherwise
 source `scripts/secret-patterns.sh` and scan tracked files, relevant config, and
 `git log --all -p`. Networked credential verification is deliberate, not routine.
 
+## Local companions
+
+Personal notes live in gitignored local companions next to their shared
+versions: `<NAME>.local.md` (`TODO.local.md`, `STATUS.local.md`, …) and
+`.octopus.local/` next to `.octopus/`. Definition and canonical ignore lines:
+make-a-change `docs/open-project-format.md` §3.5 (`*.local.*`, `.octopus.local/`).
+
+- `staged-local-companion` (blocker): unstage with `git restore --staged <path>`;
+  never commit it, even on request, without the user confirming the content is
+  shareable — then it belongs in the shared file, not the companion.
+- `tracked-local-companion:N` (warning): already in history. Report it; untrack
+  (`git rm --cached`) or rewrite only with the user's authorization.
+- `gitignore-missing-local-pattern` (warning): offer to append `*.local.*` and
+  `.octopus.local/`.
+
+The pre-commit hook blocks a newly added companion and warns on a tracked one.
+
 ## Clean filters and hooks
 
 For intentionally secret-bearing versioned files, use a repository-owned clean

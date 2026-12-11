@@ -9,7 +9,7 @@ Antigravity, and OpenCode — script-first orchestration with safe defaults.
 ![Cursor](https://img.shields.io/badge/Cursor-compatible-7c3aed)
 ![Antigravity](https://img.shields.io/badge/Antigravity-compatible-4285f4)
 ![OpenCode](https://img.shields.io/badge/OpenCode-compatible-111827)
-![Version](https://img.shields.io/badge/version-1.15.0-green)
+![Version](https://img.shields.io/badge/version-1.16.0-green)
 
 ## What's Inside
 
@@ -209,6 +209,7 @@ Safe local commit and ship pipeline with the bundled compact preflight:
 
 - Secrets scan (canonical patterns from `git-ops/references/core.md` → OpenAI, Anthropic, GitHub, AWS, Google, Slack, Hugging Face, PEM blocks, etc.)
 - `.env` detection
+- Local companion gate — blocks staged `*.local.*` / `*.local/` notes, warns when one is tracked or `.gitignore` lacks `*.local.*` / `.octopus.local/`
 - Hardcoded absolute path detection
 - Large file check (threshold owned by `git-stack.sh`; `--allow-large` to override)
 - `.gitignore` audit
@@ -289,7 +290,7 @@ explicit warning. Checks and severity tiers live in
 The full list lives in `skills/git-ops/SKILL.md` → "Safety rules" (numbered
 1–19). Highlights:
 
-- Never commit directly to `main` — branch first
+- Follow `git-ops` current-branch authorization defaults and explicit repository branch policy
 - Never rebase shared branches
 - Warn before any history rewrite
 - Prefer `--force-with-lease` over `--force`

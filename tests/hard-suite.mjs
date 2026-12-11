@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -298,6 +298,67 @@ test("Hard push and tag gates", async (t) => {
       assert.equal(res.code, 1);
       const parsed = parseKeyVal(res.stdout);
       assert.ok(parsed.blockers.some((b) => b === "dirty-working-tree"));
+    } finally {
+      repo.cleanup();
+    }
+  });
+});
+
+test("Local companion gates (*.local.*, *.local/)", async (t) => {
+  const hookScript = path.join(rootDir, "src/scripts/pre-commit-block-secrets.sh");
+  function runHook(cwd) {
+    const res = spawnSync("bash", [hookScript], { cwd, encoding: "utf8" });
+    return { code: res.status, stderr: res.stderr || "" };
+  }
+
+  await t.test("staged TODO.local.md is blocked and missing ignore lines warn", () => {
+    const repo = createTempRepo();
+    try {
+      repo.run("git checkout -b feat/local-note");
+      fs.writeFileSync(path.join(repo.dir, "TODO.local.md"), "private\n");
+      repo.run("git add TODO.local.md");
+      const parsed = parseKeyVal(runGitStack("commit", [], repo.dir).stdout);
+      assert.equal(parsed.VERDICT, "BLOCKED");
+      assert.ok(parsed.blockers.includes("staged-local-companion"));
+      assert.ok(parsed.warnings.includes("gitignore-missing-local-pattern"));
+      assert.equal(runHook(repo.dir).code, 1);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test("tracked .octopus.local/ file warns without blocking unrelated work", () => {
+    const repo = createTempRepo();
+    try {
+      fs.mkdirSync(path.join(repo.dir, ".octopus.local"));
+      fs.writeFileSync(path.join(repo.dir, ".octopus.local/notes.md"), "x\n");
+      repo.run("git add .octopus.local/notes.md");
+      repo.run("git commit -m 'chore: simulate a mistakenly tracked companion'");
+      fs.appendFileSync(path.join(repo.dir, ".gitignore"), "*.local.*\n.octopus.local/\n");
+      repo.run("git checkout -b feat/other");
+      fs.writeFileSync(path.join(repo.dir, "feature.txt"), "ok\n");
+      repo.run("git add feature.txt .gitignore");
+      const parsed = parseKeyVal(runGitStack("commit", [], repo.dir).stdout);
+      assert.equal(parsed.VERDICT, "CLEAN");
+      assert.ok(parsed.warnings.includes("tracked-local-companion:1"));
+      assert.ok(!parsed.warnings.includes("gitignore-missing-local-pattern"));
+      const hook = runHook(repo.dir);
+      assert.equal(hook.code, 0);
+      assert.match(hook.stderr, /tracked local companion/);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  await t.test(".env.local is left to the env gate, not flagged as a companion", () => {
+    const repo = createTempRepo();
+    try {
+      repo.run("git checkout -b feat/env-local");
+      fs.writeFileSync(path.join(repo.dir, ".env.local"), "A=1\n");
+      repo.run("git add .env.local");
+      const parsed = parseKeyVal(runGitStack("commit", [], repo.dir).stdout);
+      assert.ok(parsed.blockers.includes("staged-env-file"));
+      assert.ok(!parsed.blockers.includes("staged-local-companion"));
     } finally {
       repo.cleanup();
     }

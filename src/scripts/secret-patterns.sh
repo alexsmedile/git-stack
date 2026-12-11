@@ -13,6 +13,16 @@
 # shellcheck disable=SC2034  # consumed by the sourcing script
 GIT_STACK_SECRET_RE='(sk-proj-[A-Za-z0-9_-]{40,}|sk-ant-[a-z0-9-]+-[A-Za-z0-9_-]{40,}|sk-[A-Za-z0-9]{40,}|jina_[A-Za-z0-9]{40,}|tvly-(dev-|prod-)?[A-Za-z0-9_-]{20,}|apify_api_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{30,}|xoxb-[A-Za-z0-9-]{20,}|hf_[A-Za-z0-9]{30,}|-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----)'
 
+# Local companions (make-a-change docs/open-project-format.md §3.5): personal
+# notes kept next to their shared versions as `<NAME>.local.<ext>` files
+# (TODO.local.md, STATUS.local.md) or `.octopus.local/` next to `.octopus/`.
+# Canonical .gitignore lines: `*.local.*` and `.octopus.local/`. They are never
+# staged. Matches any path component `*.local.*` or `*.local/` — a superset of
+# the OPF G2 check, so other local sidecar dirs are caught too.
+# Deliberately does NOT match `.env.local` (no suffix) — the env gate owns that.
+# shellcheck disable=SC2034  # consumed by the sourcing script
+GIT_STACK_LOCAL_COMPANION_RE='(^|/)[^/]*\.local(\.[^/]+(/|$)|/)'
+
 # Suggested install line, shown when gitleaks is absent. Kept here so the two
 # callers word it identically.
 GIT_STACK_GITLEAKS_HINT='optional: install gitleaks for ~170 rules + entropy detection (brew install gitleaks)'

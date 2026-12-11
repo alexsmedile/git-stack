@@ -829,6 +829,10 @@ if [[ "$OP" == commit || "$OP" == push || "$OP" == ship ]]; then
     if printf '%s\n' "$staged_names" | grep -Eq '(^|/)(_archive|_backups|node_modules|dist|build)(/|$)'; then
       add_blocker staged-generated-or-stale-directory
     fi
+    # Local companions (*.local.*, *.local/) hold personal notes; never staged.
+    if printf '%s\n' "$staged_names" | grep -Eq "$GIT_STACK_LOCAL_COMPANION_RE"; then
+      add_blocker staged-local-companion
+    fi
 
     added_lines=$(git diff --cached --no-ext-diff --unified=0 2>/dev/null | awk '/^\+\+\+/{next} /^\+/{print}' || true)
     if printf '%s\n' "$added_lines" | grep -Eq "$GIT_STACK_SECRET_RE"; then
@@ -866,7 +870,19 @@ if [[ "$OP" == commit || "$OP" == push || "$OP" == ship ]]; then
     add_blocker missing-gitignore
   else
     grep -Eq '(^|/)\.env([.*]|$)' .gitignore || add_warning gitignore-missing-env-pattern
+    # Local companions (OPF §3.5, make-a-change check G1): `*.local.*` must be
+    # ignored, and an existing `.octopus.local/` must be ignored too.
+    if ! grep -Eq '^[[:space:]]*/?\*\.local\.\*[[:space:]]*$' .gitignore ||
+       { [[ -d .octopus.local ]] && ! git check-ignore -q --no-index .octopus.local/ 2>/dev/null; }; then
+      add_warning gitignore-missing-local-pattern
+    fi
   fi
+
+  # A tracked local companion (OPF §3.5, make-a-change check G2) is an error to
+  # report, not to fix silently: untracking it (git rm --cached) is the owner's
+  # decision.
+  tracked_local=$(git ls-files 2>/dev/null | grep -Ec "$GIT_STACK_LOCAL_COMPANION_RE" || true)
+  ((${tracked_local:-0} > 0)) && add_warning "tracked-local-companion:$tracked_local"
 
   if ! bash "$SCRIPT_DIR/check-author-email.sh" --staged >/dev/null 2>&1; then
     add_warning author-email-leak

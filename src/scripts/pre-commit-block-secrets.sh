@@ -4,6 +4,8 @@
 # Reusable hook. Drop into .git/hooks/pre-commit (or symlink) and `chmod +x`.
 # Scans the STAGED diff (what will actually be committed) for patterns matching
 # common API keys, tokens, and private keys. Blocks the commit if any match.
+# Also blocks newly staged local companions (*.local.*, *.local/) and warns
+# when one is already tracked.
 #
 # Requires secret-patterns.sh alongside it — install-hooks.sh copies both.
 #
@@ -13,7 +15,7 @@
 #
 # Exit codes:
 #   0  no secrets detected, commit proceeds
-#   1  secrets detected, commit blocked
+#   1  secrets or a newly staged local companion detected, commit blocked
 
 set -uo pipefail
 
@@ -59,6 +61,39 @@ fi
 
 # shellcheck source=secret-patterns.sh
 . "$PATTERNS_FILE"
+
+# Local companions (*.local.*, *.local/) hold personal notes and stay
+# gitignored. Newly adding one blocks the commit; one that is already tracked
+# only warns — untracking it is the owner's call, not the hook's. Skipped when
+# an older copy-installed patterns file does not define the pattern.
+local_added=""
+local_tracked=""
+if [ -n "${GIT_STACK_LOCAL_COMPANION_RE:-}" ]; then
+  local_added=$(git diff --cached --name-only --diff-filter=A 2>/dev/null | grep -E "$GIT_STACK_LOCAL_COMPANION_RE" || true)
+  local_tracked=$(git ls-files 2>/dev/null | grep -E "$GIT_STACK_LOCAL_COMPANION_RE" || true)
+fi
+if [ -n "$local_added" ]; then
+  {
+    echo
+    echo "✗ pre-commit: local companion staged for commit"
+    printf '%s\n' "$local_added" | sed 's/^/  /'
+    echo
+    echo "  *.local.* files and *.local/ dirs hold personal notes and are never committed."
+    echo "  Unstage with: git restore --staged <path>"
+    echo "  Keep them out with '*.local.*' and '.octopus.local/' in .gitignore (OPF §3.5)."
+    echo
+    echo "To bypass this hook for a single commit (NOT recommended), use:"
+    echo "  git commit --no-verify"
+  } >&2
+  exit 1
+fi
+if [ -n "$local_tracked" ]; then
+  {
+    echo "pre-commit: warning — tracked local companion file(s):"
+    printf '%s\n' "$local_tracked" | sed 's/^/  /'
+    echo "  These should be gitignored. Untrack with 'git rm --cached <path>' once the owner agrees."
+  } >&2
+fi
 
 # Inspect what git is ACTUALLY about to commit (after any clean filters).
 # Scan ADDED lines only — '^+' filter excludes '-' (deletions) so cleanup

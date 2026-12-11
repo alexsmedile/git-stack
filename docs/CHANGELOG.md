@@ -3,6 +3,36 @@
 All notable changes are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
+## [Unreleased]
+
+### Changed
+- Git Ops 1.15.0 and Repo Governance 0.4.0: requested commit/push uses the
+  identified current branch, including trunk unless explicit repository policy
+  requires otherwise; the runner's `--allow-main` carries existing authorization.
+- Review dirty scope, preserve unrelated work, choose coherent commit clusters,
+  discover a matching nested repository before asking, and stop dependent
+  mutations on failure. Align orientation, workstream and bundle highlights;
+  retain remote freshness, conflict recovery and post-push parity checks.
+
+## [1.16.0] — 2026-10-06
+
+### Added
+- Local companion gate (make-a-change OPF §3.5): `git-stack.sh commit|push|ship`
+  block `staged-local-companion` when a `*.local.*` file or `*.local/` path is
+  staged, warn `tracked-local-companion:N` when one is already tracked, and warn
+  `gitignore-missing-local-pattern` when `.gitignore` lacks `*.local.*` or an
+  existing `.octopus.local/` is not ignored. Pattern defined once as
+  `GIT_STACK_LOCAL_COMPANION_RE` in `secret-patterns.sh`.
+- `pre-commit-block-secrets.sh` blocks newly added local companions and warns on
+  tracked ones.
+- Hard-suite cases for staged, tracked, and `.env.local` (not a companion) paths.
+
+### Changed
+- `skills/git-ops` bumped to `v1.14.0`: "DO NOT stage local companions"
+  constraint, `.gitignore` precondition, and a `references/core.md` recovery
+  section. `repo-hygiene` treats untracked companions as personal files, not junk.
+- Repo `.gitignore` ignores `*.local.*`, `.octopus.local/`, and `*.local/`.
+
 ## [1.15.0] — 2026-10-04
 
 ### Added

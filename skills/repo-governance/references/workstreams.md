@@ -32,7 +32,8 @@ Completion: every plausible candidate is classified `MATCH`, `DISJOINT`, or
 | Existing workstream overlaps the files but ownership or intent conflicts | Stop for coordination; do not create a competing branch | Preserve both trees; do not switch, stash, or remove. |
 | Work is reviewable and disjoint from active work | Create or reuse a focused branch from the repository-approved base | Add a worktree only when the current tree is occupied or concurrent hands need isolation. |
 | Work is complete and ready for integration into base branch | Verify merge-base, linear ff-only capability, and clean working tree | Execute merge via `git-ops`; identify subsumed branches for safe deletion (`git branch -d`). |
-| Current tree is dirty with uncommitted/unverified WIP | Select the task's appropriate branch | **Prefer an ephemeral worktree** off the target base rather than stashing or polluting active WIP. |
+| Requested commit/push with reviewed dirty work in scope and no collision | Reuse the current branch, including default branch unless explicit repository policy forbids it | Reuse the checkout; dirty state alone does not justify isolation. |
+| Current tree contains unrelated WIP and a new task needs isolation | Select the task's appropriate branch within existing authorization | Consider an ephemeral worktree; preserve WIP and do not stash implicitly. |
 | Work depends on an unmerged feature branch (`STACK_BASE`) | Branch off parent feature branch; preserve rebase/PR base metadata | Use separate worktree if parent branch tree is active. |
 | Tiny operation belongs to the current established workstream | Reuse current branch | Reuse current tree. |
 | Evidence is insufficient to distinguish overlap | Keep current state | Ask one narrow ownership question before choosing isolation. |
@@ -73,6 +74,14 @@ ROUTE: <execute | recover | specialist>
 APPROVAL: <NOT_NEEDED | REQUIRED: exact effect>
 NEXT: <one safe action>
 ```
+
+A commit/push request authorizes the identified repository's current branch;
+trunk alone does not require another confirmation. An explicit all-changes
+request includes reviewed existing work; otherwise preserve unrelated changes
+and ask only about unresolved scope or ownership. Choose coherent commit
+clusters without an approval round. Keep changes sharing files together when
+partial staging would create incomplete commits. Refresh remote state before
+push, recover actual conflicts/divergence, and verify remote parity afterward.
 
 Routine work already requested may continue to `git-ops`. Before switching or
 creating a branch/worktree, stashing, discarding state, changing remotes,

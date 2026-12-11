@@ -10,8 +10,10 @@ changing the workstream or recovery decision.
 
 1. **Resolve the repository and intent.** Establish the repository root, intended
    outcome, named target paths, and expected branch or workstream when supplied.
-   If the path is not in a Git worktree, return `ROUTE: specialist` or ask for the
-   intended repository; do not manufacture Git state.
+   If the path is not in a Git worktree, inspect task-linked repositories and
+   nearby repository containers before asking. Select a uniquely matching repo
+   using conversation and changed-file evidence; multiple plausible targets
+   require clarification. Never initialize a repository merely to satisfy the request.
 
 2. **Resolve applicable authority.** Use repository instructions already supplied
    by the host, then inspect relevant root-to-target anchors such as `AGENTS.md`,
